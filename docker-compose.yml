@@ -5,5 +5,15 @@ services:
     ports: ["127.0.0.1:8000:8000"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["data:/srv/data"]
+    restart: unless-stopped
+  # Public address through a Cloudflare Tunnel: set TUNNEL_TOKEN in .env, then: docker compose --profile tunnel up -d
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    network_mode: "service:app"  # so the tunnel reaches the app as localhost:8000
+    restart: unless-stopped
 volumes:
   data:
