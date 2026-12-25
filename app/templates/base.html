@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · Looupz FraudShield</title>
+<link rel="icon" href="/static/spiral.svg"><link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header><a class="brand" href="/"><img src="/static/spiral.svg" alt="" width="28" height="28">Looupz FraudShield</a><nav><a href="/">Buyer</a><a href="/seller">Seller</a></nav></header>
+<main>{% block body %}{% endblock %}</main>
+{% block script %}{% endblock %}
+</body>
+</html>

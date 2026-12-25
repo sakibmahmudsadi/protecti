@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block title %}Seller{% endblock %}
+{% block body %}
+<h1>Orders</h1>
+<p class="sub">Every order is checked. A doubtful buyer gets a call. Nothing is rejected without you or the buyer. <a href="/seller">Refresh</a></p>
+{% if pending or handed_over %}
+<section class="card">
+  <h2>Needs you</h2>
+  {% for m in pending %}
+  <div class="item"><p><b>AI reply waiting:</b> {{ m.pending }}</p>
+    <form method="post" action="/seller/messages/{{ m.id }}/send"><textarea name="text" aria-label="Reply" lang="bn">{{ m.text }}</textarea>
+      <div class="row"><button>Send</button><button class="ghost" formaction="/seller/messages/{{ m.id }}/delete">Delete</button></div></form></div>
+  {% endfor %}
+  {% for c in handed_over %}
+  <div class="item"><p><b>Chat {{ c.id }}:</b> {{ c.needs_person }}</p>
+    {% for m in c.messages[-3:] if not m.pending %}<p class="hint">{{ 'Buyer' if m.role == 'customer' else 'Shop' }}: {{ m.text }}</p>{% endfor %}
+    <form method="post" action="/seller/chats/{{ c.id }}/reply" class="row"><input name="text" aria-label="Your reply" placeholder="Your reply"><button>Reply and let the AI continue</button></form></div>
+  {% endfor %}
+</section>
+{% endif %}
+<section class="card scroll">
+<table>
+  <thead><tr><th>Order</th><th>Buyer</th><th>Risk</th><th>Why</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr>
+    <td><b>{{ o.code }}</b>{% for i in o.items %}<br>{{ i.product.name }} × {{ i.qty }}{% endfor %}<br>{{ o.total }} taka</td>
+    <td>{{ o.name or 'Not given yet' }}<br>{{ o.phone }}<br><span class="hint">{{ o.address }}</span></td>
+    <td>{% if o.risk_score is not none %}<b class="score {{ 'high' if o.risk_score >= 30 }}">{{ o.risk_score }}</b>{% endif %}</td>
+    <td>{% if o.risk_score is not none %}{% if o.risk_reasons %}<ul>{% for r in o.risk_reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% else %}No warning signs{% endif %}<span class="hint">{{ o.courier_said }}</span>{% endif %}</td>
+    <td><b>{{ o.status.replace('_', ' ') | capitalize }}</b>{% if o.outcome %}<br>{{ o.outcome }}{% endif %}{% if o.parcel_id %}<br><span class="hint">Demo parcel {{ o.parcel_id }}</span>{% endif %}</td>
+    <td>{% if o.status in ('needs_call', 'on_hold') %}<form method="post" action="/seller/orders/{{ o.id }}/book" class="row"><button>Book</button><button class="ghost" formaction="/seller/orders/{{ o.id }}/cancel">Cancel</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</section>
+<section class="card">
+  <h2>What the system did</h2>
+  <p class="hint">"Sent to ai" shows the text after hiding. The log keeps no names or phone numbers that we know.</p>
+  <ul class="events">{% for e in events %}<li><b>{{ e.kind.replace('_', ' ') | capitalize }}</b> {{ e.detail }}</li>{% else %}<li>Nothing yet.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

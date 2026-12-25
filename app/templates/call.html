@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Verification call{% endblock %}
+{% block body %}
+<h1>The shop is calling</h1>
+<p class="sub">Order {{ order.code }}, {{ order.total }} taka, cash on delivery.</p>
+<section class="card" id="box">
+  <p class="bubble shop" id="hello" lang="bn">হ্যালো {{ order.name }}, {{ settings.shop_name }} থেকে বলছি। আপনার অর্ডারটা যাচাই করতে আমাদের AI সহকারী এখন কথা বলবে।</p>
+  {% if settings.gemini_api_key %}
+  <p>This is an <b>AI call</b>. Your voice is sent to Google Gemini while you talk. Your name, phone number, address and the shop's name are not sent by us, so please don't say them.</p>
+  <div class="row"><button id="answer">Agree and answer</button><button id="hang" class="ghost" hidden>Hang up</button><a href="/">Not now</a></div>
+  <p id="status" class="hint" role="status"></p>
+  <div id="log" aria-live="polite" lang="bn"></div>
+  {% else %}
+  <p><b>Test mode:</b> no Gemini key is set, so these two buttons stand in for the voice call.</p>
+  <div class="row">
+    <form method="post" action="/api/call/test-answer"><button name="result" value="confirmed">Yes, I will take it</button></form>
+    <form method="post" action="/api/call/test-answer"><button class="ghost" name="result" value="denied">I did not order this</button></form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block script %}{% if settings.gemini_api_key %}<script src="/static/call.js"></script>{% endif %}{% endblock %}

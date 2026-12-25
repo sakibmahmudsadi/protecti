@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Buyer chat{% endblock %}
+{% block body %}
+<h1>{{ settings.shop_name }}</h1>
+<p class="sub">You are the buyer. You are talking to the shop's AI assistant.{% if settings.llm_mode == 'offline' %} <b>Offline mode: replies are scripted, no AI is running.</b>{% endif %}</p>
+<div class="products" id="products">
+  {% for p in products %}<button type="button" class="ghost" data-say="এটি নিতে চাই: {{ p.name }} ({{ p.sku }})">{{ p.name }}<span>{{ p.price }} টাকা</span></button>{% endfor %}
+</div>
+<section class="card">
+  <div id="log" aria-live="polite" lang="bn"></div>
+  <form id="details" hidden lang="bn">
+    <h2>ডেলিভারির তথ্য</h2>
+    <p class="hint">এই তথ্য কোনো AI-এর কাছে যায় না।</p>
+    <label>নাম <input name="name" autocomplete="off" required maxlength="100"></label>
+    <label>মোবাইল নম্বর <input name="phone" inputmode="tel" autocomplete="off" required placeholder="01XXXXXXXXX"></label>
+    <label>সম্পূর্ণ ঠিকানা <input name="address" autocomplete="off" required maxlength="300"></label>
+    <label>এলাকা <select name="area" required><option value="">বেছে নিন</option><option value="inside_dhaka">ঢাকার ভিতরে</option><option value="outside_dhaka">ঢাকার বাইরে</option></select></label>
+    <p class="error" id="details-error" role="alert"></p>
+    <button>তথ্য দিন</button>
+  </form>
+  <a id="call" class="callbar" href="/call" hidden>The shop is calling to check your order. Answer</a>
+  <p id="status" class="hint" role="status"></p>
+  <form id="send"><input name="text" aria-label="Message" placeholder="টি-শার্ট আছে?" autocomplete="off" maxlength="1000" required><button>Send</button></form>
+</section>
+<form method="post" action="/new-chat"><button class="ghost">Start as a new buyer</button></form>
+{% endblock %}
+{% block script %}<script src="/static/chat.js"></script>{% endblock %}
