@@ -1,11 +1,10 @@
 """Orders: build, show, confirm, check, book or hold. The AI can ask for these steps; this code decides if they happen."""
 import re
-import secrets
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from . import guard, risk
+from . import courier, guard, risk
 from .db import utcnow
 from .models import Chat, Event, Message, Order, OrderItem, Product
 
@@ -71,7 +70,7 @@ def set_items(db: Session, chat: Chat, items: list[dict]) -> Order:
 def set_details(db: Session, order: Order, name: str, phone: str, address: str, area: str) -> None:
     """From the form in the chat. These values go to the database and nowhere else."""
     name, address, number = guard.clean_text(name)[:100], guard.clean_text(address)[:300], normalize_phone(phone)
-    if len(name) < 2:
+    if len(name) < 3:
         raise OrderError("নাম লিখুন।")
     if not number:
         raise OrderError("সঠিক মোবাইল নম্বর লিখুন (১১ সংখ্যা)।")
@@ -114,16 +113,29 @@ def confirm(db: Session, chat: Chat) -> Order:
 
 
 def book(db: Session, order: Order, why: str) -> None:
-    """Take the pieces from stock and make a demo parcel. The product calls the courier's API here."""
-    if order.status in ("booked", "cancelled"):
-        raise OrderError(f"{order.code} is already {order.status}.")
+    """Take the pieces from stock and give the parcel to the courier. If the courier fails, the order waits on hold."""
+    db.flush()
+    # one statement, so two clicks or two "yes" can't send the same order to the courier twice
+    # shortcut: if the server stops during the courier call the order stays "booking"; add a retry for real use
+    mine = db.execute(update(Order).where(Order.id == order.id, Order.status.notin_(("booking", "booked", "cancelled")))
+                      .values(status="booking"))
+    if not mine.rowcount:
+        raise OrderError(f"{order.code} is already booked, being booked or cancelled.")
     for i in order.items:  # the check and the change are one statement, so two buyers can't both get the last piece
         done = db.execute(update(Product).where(Product.id == i.product_id, Product.stock >= i.qty).values(stock=Product.stock - i.qty))
         if not done.rowcount:
             db.rollback()
             raise OrderError(f"{i.product.name} is out of stock.")
-    order.status, order.outcome, order.parcel_id = "booked", why, "DEMO-" + secrets.token_hex(4).upper()
-    log(db, "booked", f"{order.code}: {why}")
+    db.commit()  # never hold a database lock while the courier answers
+    try:
+        order.parcel_id = courier.book(order)
+    except courier.CourierError as e:
+        for i in order.items:
+            db.execute(update(Product).where(Product.id == i.product_id).values(stock=Product.stock + i.qty))
+        hold(db, order, f"Courier booking failed: {e}. Press Book to try again")
+        return
+    order.status, order.outcome = "booked", why
+    log(db, "booked", f"{order.code}: {why}. Parcel {order.parcel_id}")
 
 
 def hold(db: Session, order: Order, why: str) -> None:
@@ -132,7 +144,7 @@ def hold(db: Session, order: Order, why: str) -> None:
 
 
 def cancel(db: Session, order: Order, why: str) -> None:
-    if order.status in ("booked", "cancelled"):
+    if order.status in ("booking", "booked", "cancelled"):
         raise OrderError(f"{order.code} is already {order.status}.")
     order.status, order.outcome = "cancelled", why
     log(db, "cancelled", f"{order.code}: {why}")

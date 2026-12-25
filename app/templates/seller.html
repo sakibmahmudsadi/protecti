@@ -27,7 +27,7 @@
     <td>{{ o.name or 'Not given yet' }}<br>{{ o.phone }}<br><span class="hint">{{ o.address }}</span></td>
     <td>{% if o.risk_score is not none %}<b class="score {{ 'high' if o.risk_score >= 30 }}">{{ o.risk_score }}</b>{% endif %}</td>
     <td>{% if o.risk_score is not none %}{% if o.risk_reasons %}<ul>{% for r in o.risk_reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% else %}No warning signs<br>{% endif %}<span class="hint">{{ o.courier_said }}</span>{% endif %}</td>
-    <td><b>{{ o.status.replace('_', ' ') | capitalize }}</b>{% if o.outcome %}<br>{{ o.outcome }}{% endif %}{% if o.parcel_id %}<br><span class="hint">Demo parcel {{ o.parcel_id }}</span>{% endif %}</td>
+    <td><b>{{ o.status.replace('_', ' ') | capitalize }}</b>{% if o.outcome %}<br>{{ o.outcome }}{% endif %}{% if o.parcel_id %}<br><span class="hint">{{ 'Demo parcel' if o.parcel_id.startswith('DEMO-') else 'Pathao sandbox parcel' }} {{ o.parcel_id }}</span>{% endif %}</td>
     <td>{% if o.status in ('needs_call', 'on_hold') %}<form method="post" action="/seller/orders/{{ o.id }}/book" class="row"><button>Book</button><button class="ghost" formaction="/seller/orders/{{ o.id }}/cancel">Cancel</button></form>{% endif %}</td>
   </tr>
   {% endfor %}

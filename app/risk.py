@@ -71,7 +71,7 @@ def check(db: Session, order: Order) -> Risk:
 
     # 3. Suspicious patterns
     day, month = utcnow() - timedelta(days=1), utcnow() - timedelta(days=ADDRESS_DAYS)
-    live = sum(o.created_at > day and o.status in ("awaiting_yes", "needs_call", "on_hold", "booked") for o in past)
+    live = sum(o.created_at > day and o.status in ("awaiting_yes", "needs_call", "on_hold", "booking", "booked") for o in past)
     if live >= MANY_ORDERS:
         found.append((40, f"{live} other orders from this number in one day"))
     if order.pieces > BIG_ORDER:

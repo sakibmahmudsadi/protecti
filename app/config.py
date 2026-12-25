@@ -23,6 +23,11 @@ class Settings:
     voice_model = _env("VOICE_MODEL", "gemini-4-live")
     voice_max_seconds = int(_env("VOICE_MAX_SECONDS", "180"))
 
+    # Courier booking on Pathao's sandbox. Empty = a demo parcel number, nothing is sent.
+    pathao_login = {"client_id": _env("PATHAO_CLIENT_ID"), "client_secret": _env("PATHAO_CLIENT_SECRET"),
+                    "username": _env("PATHAO_USERNAME"), "password": _env("PATHAO_PASSWORD")}
+    pathao_store_id = _env("PATHAO_STORE_ID")
+
     # auto = safe replies are sent at once. approve = the seller sends every AI reply.
     reply_mode = _env("REPLY_MODE", "auto").lower()
     ai_daily_limit = int(_env("AI_DAILY_LIMIT", "500"))

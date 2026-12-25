@@ -88,7 +88,9 @@ async def bridge(ws: WebSocket, order_id: int) -> None:
             if not state["heard"]:
                 return {"error": "The buyer has not said anything yet. Ask and wait for the answer."}
             await ws.send_json({"type": "result", "result": args["result"]})
-            return {"ok": await asyncio.to_thread(answer, order_id, args["result"])}
+            # booking can take 20 seconds, so it runs behind the call and the AI can say goodbye at once
+            state["saving"] = asyncio.create_task(asyncio.to_thread(answer, order_id, args["result"]))
+            return {"ok": True}
 
         async def mic(live):
             while True:
@@ -137,6 +139,8 @@ async def bridge(ws: WebSocket, order_id: int) -> None:
                     t.result()
         except Exception as e:  # bad key, quota, network: the order simply keeps waiting for a call
             error = f"The call stopped ({type(e).__name__})."
+        if "saving" in state:
+            await state["saving"]
         await asyncio.to_thread(_save_transcript, order_id, lines)
         try:
             await ws.send_json({"type": "end", "error": error})

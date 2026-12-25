@@ -13,5 +13,15 @@ services:
         value: Protecti-demo-57b6c8
       - key: AI_DAILY_LIMIT
         value: "300"
+      - key: PATHAO_CLIENT_ID
+        value: 7N1aMJQbWm
+      - key: PATHAO_CLIENT_SECRET
+        value: wRcaibZkUdSNz2EI9ZyuXLlNrnAv0TdPUPXMnD39
+      - key: PATHAO_USERNAME
+        value: test@pathao.com
+      - key: PATHAO_PASSWORD
+        value: lovePathao
+      - key: PATHAO_STORE_ID
+        value: "637"
       - key: GEMINI_API_KEY
         sync: false

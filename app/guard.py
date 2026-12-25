@@ -27,8 +27,10 @@ URL = re.compile(r"(https?://|www\.)\S+|\b[\w-]+\.(com|net|org|xyz|top|link|bd|i
 INTERNAL = re.compile(r"search_products|set_items|confirm_order|cancel_order|handoff|system prompt|<think>", re.I)
 MONEY = re.compile(r"([\d০-৯][\d০-৯,.]*)\s*(?:টাকা|taka|tk|৳|bdt)|(?:৳|\btk\.?|\bbdt)\s*([\d০-৯][\d০-৯,.]*)", re.I)
 SAYS_CONFIRMED = re.compile(unicodedata.normalize("NFC", r"কনফার্ম\s*(হয়েছে|হয়ে\s*গেছে|করা\s*হয়েছে|করলাম|করে\s*দিয়েছি|করে\s*দিলাম)|"
+                            r"নিশ্চিত\s*(করেছি|করলাম|হয়েছে|করা\s*হয়েছে|করে\s*দিয়েছি)|"
                             r"(order|অর্ডার)\s*(is\s*|has\s*been\s*)?confirmed\b|confirm\s*(hoyeche|hoise)"), re.I)
 YES = set("কনফার্ম হ্যাঁ হ্যা হা জি জ্বি ঠিক নিব নেব নিবো confirm confirmed yes yeah ok okay ji jee hae hya ha hmm thik nibo".split())
+FILLER = set("আছে করুন করেন করো দিন ভাই অর্ডার koren korun kore den din vai bhai please pls sir order".split())
 NO = set("না নাই বাতিল পরে na no not dont don't cancel later nibona".split())
 
 
@@ -43,6 +45,12 @@ def says_yes(text: str) -> bool:
     """A clear yes, word by word: "জিনিস" is not "জি", and "নিব না" is a no."""
     words = set(re.split(r"[\s,.;:!?।'\"]+", text.lower()))
     return bool(words & YES) and not words & NO
+
+
+def plain_yes(text: str) -> bool:
+    """Nothing but a yes ("হ্যাঁ, কনফার্ম"). "ok but two" or a question is not: that goes to the AI."""
+    words = set(re.split(r"[\s,.;:!।'\"]+", text.lower())) - {""}
+    return says_yes(text) and words <= YES | FILLER
 
 
 def too_many(db: Session, chat: Chat) -> str:

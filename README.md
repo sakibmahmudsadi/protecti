@@ -25,7 +25,7 @@ addresses**. Data is erased when the server restarts.
 ```
 Buyer chats with the AI -> fills a delivery form -> says yes to the summary
    -> risk check: points and reasons
-        under 30 points  -> parcel booked, no call
+        under 30 points  -> booked with the courier, no call
         30 or more       -> Bangla AI call -> yes: booked
                                            -> no or unsure: held, the seller decides
 ```
@@ -38,11 +38,21 @@ You need Docker.
 2. Run `docker compose up --build`.
 3. Buyer: http://localhost:8000. Seller: http://localhost:8000/seller.
 
-It starts in **offline mode**: chat replies are scripted and two buttons stand in for the call, so no GPU or key is needed.
+It starts in **offline mode**: chat replies are scripted, so no GPU is needed. Without a Gemini key, two buttons stand in
+for the call.
 
-- **Real chat AI:** start a model that can use tools in LM Studio (we use a quantized Qwen 9B on 8 GB of VRAM), start its
-  local server, then set `LLM_MODE=local` and `LLM_MODEL` to the name LM Studio shows.
+- **Real chat AI:** run a model that can use tools on your own computer, then set `LLM_MODE=local`. We use Qwen3.5-9B
+  on 8 GB of VRAM with llama.cpp:
+  `llama-server -hf unsloth/Qwen3.5-9B-MTP-GGUF:UD-Q4_K_XL -ngl 99 -c 8192 -np 1 --spec-type draft-mtp --spec-draft-n-max 6 --reasoning off --port 8080`.
+  LM Studio works too: set `LLM_BASE_URL` to its port and `LLM_MODEL` to the name it shows.
 - **Real voice call:** set `GEMINI_API_KEY`. Use Chrome and headphones.
+
+## Courier booking
+
+A booked order is sent to **Pathao's sandbox** through its merchant API ([`app/courier.py`](app/courier.py)). The sandbox
+login in `.env.example` is the one Pathao publishes for developers. The live address is not in the code, so no real parcel
+can be booked. If Pathao does not answer, the order is held and the seller can press Book again. With the Pathao lines
+empty, a demo parcel number is made instead.
 
 ## Three orders to try
 
@@ -82,6 +92,8 @@ protected detail is used.
 | Private data in the call | Gemini gets only the items and total. The page greets the buyer by name on their own device | `voice.py`, `call.js` |
 | The AI inventing prices | Prices come from the database. A reply with an unknown price waits for the seller | `orders.py`, `guard.py` |
 | "Ignore your rules" messages | The model can only ask for five actions, and code checks each one | `agent.py`, `orders.py` |
+| A demo sending a real parcel | Only Pathao's sandbox address is in the code | `courier.py` |
+| The same order booked twice | The order is claimed in one database statement before the courier is called | `orders.py` |
 | An order without consent | Code needs a clear yes after the summary was shown | `orders.py` |
 | Rejecting a good buyer | No score rejects an order. Only the buyer or the seller can stop it | `risk.py`, `voice.py` |
 | Someone else's order or call | Each chat has its own secret cookie, checked on every request | `main.py` |
@@ -94,10 +106,11 @@ protected detail is used.
 - If a buyer types a name or address in the chat before filling the form, we can't recognise it yet. This is why the chat
   model is meant to run on the shop's own computer.
 - Buyer details are not encrypted in the database.
+- Booked orders send the name, phone and address to Pathao's shared sandbox. Use made-up ones.
 
 ## What is not here
 
-The full product also has Messenger and WhatsApp, real courier connections, phone-line calls, the full dashboard, stock
+The full product also has Messenger and WhatsApp, live courier connections, phone-line calls, the full dashboard, stock
 import, reports and our tuned prompts. That code is private.
 
 ## Licence
