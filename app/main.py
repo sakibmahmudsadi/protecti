@@ -46,6 +46,12 @@ async def protect(request: Request, call_next):
     return res
 
 
+@app.api_route("/health", methods=["GET", "HEAD"])
+def health():
+    """For the host and the ping job. Makes no chat and reads no data."""
+    return {"ok": True}
+
+
 # ---------------- buyer ----------------
 
 def my_chat(request: Request, db: Session = Depends(get_db)) -> Chat:

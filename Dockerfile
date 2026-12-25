@@ -7,4 +7,5 @@ COPY app ./app
 RUN useradd -m looupz && mkdir data && chown looupz data
 USER looupz
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# the host's proxy tells us the visitor's address and https, so the login lockout and secure cookie work behind it
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

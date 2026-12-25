@@ -1,0 +1,17 @@
+# Render blueprint: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: protecti
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: SELLER_USER
+        value: judge@protecti.betaprojects.me
+      - key: SELLER_PASSWORD
+        value: Protecti-demo-57b6c8
+      - key: AI_DAILY_LIMIT
+        value: "300"
+      - key: GEMINI_API_KEY
+        sync: false
